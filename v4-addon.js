@@ -576,49 +576,6 @@ async function loadExtensionsPage() {
   } catch (e) { el.innerHTML = `<div class="empty-state"><p>${esc(e.message)}<br><small>(ถ้าเพิ่งติดตั้ง ให้ตรวจว่ารัน migration_v4.sql แล้ว)</small></p></div>`; }
 }
 
-function computeBadges() {
-  const me = currentUser.id, today = todayStr();
-  const mine = tasksCache.filter(t => t.assignedTo === me), done = mine.filter(t => t.status === 'done');
-  const ad = done.filter(t => t.source === 'assigned' && t.deadline && t.completedAt).sort((a, b) => a.completedAt.localeCompare(b.completedAt));
-  const onTime = t => localDay(t.completedAt) <= t.deadline;
-  let mx = 0, cur = 0; ad.forEach(t => { if (onTime(t)) { cur++; mx = Math.max(mx, cur); } else cur = 0; });
-  const early = ad.filter(t => localDay(t.completedAt) < t.deadline).length, onN = ad.filter(onTime).length;
-  const seven = addDays(-7);
-  const late = t => t.deadline && (t.status === 'done' ? (t.completedAt && localDay(t.completedAt) > t.deadline) : t.deadline < today);
-  const overdueNow = mine.some(t => t.deadline && t.deadline < today && !['done', 'cancelled'].includes(t.status));
-  const recent = mine.filter(t => t.deadline && t.deadline >= seven && t.deadline <= today && t.status !== 'cancelled');
-  const clean = !overdueNow && recent.length > 0 && !recent.some(late);
-  const pts = Math.max((usersCache.find(u => u.id === me) || {}).points || 0, currentUser.points || 0);
-  const B = (id, icon, name, desc, c, t) => ({ id, icon, name, desc, cur: Math.min(c, t), target: t });
-  return [
-    B('first', '🎯', 'งานแรกสำเร็จ', 'ส่งงานเสร็จครบ 1 งาน', done.length, 1),
-    B('d10', '🔟', 'มือทำงาน', 'ส่งงานเสร็จครบ 10 งาน', done.length, 10),
-    B('d50', '💯', 'ตัวแม่งานหนัก', 'ส่งงานเสร็จครบ 50 งาน', done.length, 50),
-    B('s5', '🔥', 'ไฟลุก', 'ส่งตรงเวลาติดต่อกัน 5 งาน', mx, 5),
-    B('s10', '⏱️', 'ตรงเวลาเป็นเลิศ', 'ส่งตรงเวลาติดต่อกัน 10 งาน', mx, 10),
-    B('clean7', '🧹', 'ไร้งานค้าง 7 วัน', 'ไม่มีงานเกินกำหนดเลยตลอด 7 วันล่าสุด', clean ? 1 : 0, 1),
-    B('early5', '🌅', 'นักส่งก่อนเวลา', 'ส่งงานก่อนกำหนดอย่างน้อย 1 วัน 5 งาน', early, 5),
-    B('perfect', '👑', 'ตรงเวลา 100%', 'ส่งตรงเวลาทุกงาน (ขั้นต่ำ 10 งานมอบหมาย)', (ad.length >= 10 && onN === ad.length) ? 1 : 0, 1),
-    B('crit3', '🛡️', 'นักดับเพลิง', 'ปิดงาน Critical สำเร็จ 3 งาน', done.filter(t => t.priority === 'Critical').length, 3),
-    B('self10', '✍️', 'นักบันทึก', 'บันทึกงานเองที่เสร็จแล้ว 10 งาน', done.filter(t => t.source === 'self').length, 10),
-    B('p500', '⭐', 'EXP 500', 'สะสมคะแนนครบ 500', pts, 500),
-    B('p1000', '🌟', 'EXP 1,000', 'สะสมคะแนนครบ 1,000', pts, 1000)
-  ].concat([{ _streak: mx, _cur: cur }]);
-}
-function loadBadgesPage() {
-  const el = $('badges-body'); if (!el) return; const all = computeBadges(), meta = all.pop(), un = all.filter(b => b.cur >= b.target).length;
-  el.innerHTML = `<div class="card"><div class="card-body" style="display:flex;gap:20px;flex-wrap:wrap;align-items:center"><div style="font-size:2.4rem">🎖️</div><div><div style="font-size:.82rem;color:var(--text-sub)">ปลดล็อกแล้ว</div><div style="font-size:1.8rem;font-weight:900;color:var(--primary)">${un}/${all.length}</div></div><div><div style="font-size:.82rem;color:var(--text-sub)">ส่งตรงเวลาติดต่อกัน (ปัจจุบัน / สูงสุด)</div><div style="font-size:1.4rem;font-weight:800;color:var(--warning)">🔥 ${meta._cur} / ${meta._streak}</div></div></div></div>
-  <div class="v4-badge-grid">${all.map(b => { const ok = b.cur >= b.target; return `<div class="v4-badge ${ok ? '' : 'locked'}"><div class="v4-bi">${b.icon}</div><div style="font-weight:700">${b.name}</div><div style="font-size:.78rem;color:var(--text-sub);margin:4px 0 10px">${b.desc}</div>${ok ? '<span class="badge badge-green">✅ ปลดล็อกแล้ว</span>' : `<div class="progress-bar-bg" style="height:7px"><div class="progress-bar-fill" style="width:${Math.round(b.cur / b.target * 100)}%"></div></div><div style="font-size:.72rem;color:var(--text-sub);margin-top:4px">${b.cur.toLocaleString()} / ${b.target.toLocaleString()}</div>`}</div>`; }).join('')}</div>`;
-}
-function checkBadgeUnlocks() {
-  const key = 'wf_badges_' + currentUser.id, all = computeBadges(); all.pop(); const un = all.filter(b => b.cur >= b.target).map(b => b.id), raw = localStorage.getItem(key);
-  if (raw === null) { localStorage.setItem(key, JSON.stringify(un)); return; }
-  const old = JSON.parse(raw), nw = un.filter(i => !old.includes(i)); if (!nw.length) return;
-  localStorage.setItem(key, JSON.stringify([...new Set([...old, ...un])])); const b = all.find(x => x.id === nw[0]);
-  showCelebration(`ปลดล็อกเหรียญใหม่! ${b.icon}`, `"${b.name}" — ${b.desc}${nw.length > 1 ? ` (และอีก ${nw.length - 1} เหรียญ)` : ''}`, b.icon);
-}
-const _ld = window.loadDashboard; window.loadDashboard = async function () { await _ld(); try { checkBadgeUnlocks(); } catch (e) {} };
-
 /* ---------- แจ้งเตือนคำขอเลื่อน (ต่อท้าย buildNotifications เดิม 1 query เล็กๆ) ---------- */
 const _bn = window.buildNotifications;
 window.buildNotifications = async function () {
@@ -644,7 +601,7 @@ Object.assign(i18n.th, { 'nav.badges': 'เหรียญรางวัล', '
 Object.assign(i18n.en, { 'nav.badges': 'Achievements', 'page.badges': 'Achievements', 'nav.extensions': 'Extension Requests', 'page.extensions': 'Extension Requests' });
 
 const _nav = window.navigate;
-window.navigate = function (p) { _nav(p); if (p === 'badges') loadBadgesPage(); if (p === 'extensions') loadExtensionsPage(); };
+window.navigate = function (p) { _nav(p); if (p === 'extensions') loadExtensionsPage(); };
 
 const _bl = window.buildLayout;
 window.buildLayout = function () { _bl(); injectUI(); };
