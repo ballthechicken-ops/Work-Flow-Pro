@@ -1,7 +1,7 @@
 /* WorkFlow Pro — Service Worker (v6)
    กลยุทธ์: network-first (ออนไลน์ได้ของใหม่เสมอ) + cache สำรองเมื่อหลุดเน็ต
    ไม่แตะคำขอไป Supabase / คำขอที่ไม่ใช่ GET เลย */
-const VER = 'wf-v6-1';
+const VER = 'wf-v6-2';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 const CDN = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
