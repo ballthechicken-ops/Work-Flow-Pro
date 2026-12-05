@@ -663,7 +663,6 @@ $('v4-cmd-in').addEventListener('keydown', e => {
   else if (e.key === 'ArrowUp') { e.preventDefault(); cmdSel = Math.max(0, cmdSel - 1); paletteRender(); $('v4-cmd-list').querySelector('.sel')?.scrollIntoView({ block: 'nearest' }); }
   else if (e.key === 'Enter') { e.preventDefault(); paletteRun(cmdSel); }
 });
-$('v4-qa-in').addEventListener('input', quickPreview);
 $('v4-qa-in').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); WF4.submitQuick(); } });
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('v4-cmd').classList.contains('open') ? WF4.closeCmd() : WF4.openCmd(); }
