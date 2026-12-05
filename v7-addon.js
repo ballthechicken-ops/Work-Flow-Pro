@@ -171,8 +171,10 @@ window.saveTask = async function () {
 /* ============================================================
    5) หัวหน้าลบ/ยกเลิกงาน "บันทึกเอง"
    ============================================================ */
-const canRemoveSelf = tk => tk.source === 'self' && isManager() &&
-  (isAdmin() || tk.assignedTo === me() || tk.createdBy === me() || hasManager(usersCache.find(u => u.id === tk.assignedTo) || {}, me()));
+const canRemoveSelf = tk => isManager() && !tk.approvedAt && tk.status !== 'cancelled' && (
+  (tk.assignedTo === me() && tk.createdBy === me()) ||
+  (tk.source === 'self' && (isAdmin() || hasManager(usersCache.find(u => u.id === tk.assignedTo) || {}, me())))
+);
 const mkBtn = (cls, label, mode, id) => `<button class="btn ${cls} btn-sm" data-v7="${mode}" onclick="WF7.removeSelf(${id},'${mode}')">${label}</button>`;
 WF7.removeSelf = async (id, mode) => {
   const tk = tasksCache.find(x => x.id == id); if (!tk) return;
